@@ -1,0 +1,10 @@
+{
+  "overall": "PRE-HARDWARE SIMULATION PACKAGE COMPLETE; HARDWARE NOT TESTED",
+  "pipeline_artifact_gate": "PASS",
+  "failures": [],
+  "warnings": [
+    "simple PD trot full-order stability caveat",
+    "impulse roll moment arm h_imp",
+    "bootstrap CI / mixed-effects final statistics"
+  ]
+}

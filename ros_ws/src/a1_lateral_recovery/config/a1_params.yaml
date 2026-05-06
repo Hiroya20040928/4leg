@@ -1,0 +1,16 @@
+mass:
+  value: 13.741
+  source: "URDF inertial mass sum from Unitree unitree_ros robots/a1_description/urdf/a1.urdf at commit 202c59879872d0c8d61ab20b93eaedd9ec04b144"
+  confidence: "model-derived"
+roll_inertia_ix:
+  value: 0.0158533
+  source: "trunk link ixx from Unitree A1 URDF at commit 202c59879872d0c8d61ab20b93eaedd9ec04b144"
+  confidence: "model-derived trunk-only"
+impulse_moment_arm:
+  value: null
+  source: "unverified; depends on push device/trunk contact height"
+  confidence: "unknown"
+nominal_trunk_height:
+  value: 0.28
+  source: "simulation initial spawn/check height; not a measured A1 hardware value"
+  confidence: "low"

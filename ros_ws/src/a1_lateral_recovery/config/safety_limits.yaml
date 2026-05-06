@@ -1,0 +1,13 @@
+roll_limit_rad: 0.55
+pitch_limit_rad: 0.55
+min_body_height: 0.16
+max_yaw_drift: 0.65
+max_lateral_deviation: 0.75
+max_joint_position: 3.2
+max_joint_velocity: 28.0
+max_effort: 33.5
+max_trial_duration: 5.0
+min_contacts: 2
+max_nan_count: 0
+swing_clearance_min: 0.02
+

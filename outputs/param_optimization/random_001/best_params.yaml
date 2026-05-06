@@ -1,0 +1,54 @@
+boundary_params:
+  alpha_smoothing: 0.3744768532062246
+  delta_off: 0.9111168995288035
+  delta_on: 0.45206006513980035
+  eps_model_default: 0.7
+  jmax_default: 5.0
+  logistic_thresholds:
+    j50_probability: 0.5
+    j95_probability: 0.95
+  surrogate_path: data/boundary/logistic_surrogate.json
+  use_phase_dependent_eps: false
+controller_params:
+  cost_weights:
+    alpha: 0.2
+    command: 0.5
+    energy: 0.05
+    fail: 20.0
+    lateral: 2.0
+    nominal: 5.0
+    pitch: 1.0
+    roll: 2.0
+    yaw: 1.0
+  cv: 0.015285367320191244
+  cw: 0.03405064443724031
+  enable_foot_offset_channel: true
+  enable_lateral_force_channel: true
+  enable_load_bias_channel: true
+  enable_touchdown_advance_channel: true
+  kJ: 0.043512535999146264
+  kd_joint: 0.8
+  kp_joint: 35.0
+  kphi: 0.06504087254947802
+  kv: 0.019512870150970557
+  kw: 0.06963769856869237
+  lateral_force_scale_pybullet: 140.0
+  lphi: 0.47723185723044037
+  lw: 0.38701610011605736
+  max_grf_bias: 0.05172037100918456
+  max_lateral_foot_offset: 0.06720666550319156
+  max_touchdown_advance: 0.038597717857667774
+  nominal_body_height: 0.28
+  nominal_duty_factor: 0.5
+  nominal_step_length: 0.16
+  nominal_step_width: 0.18
+  nominal_trot_frequency: 2.0
+  timing_shift_limit: 0.12
+  timing_shift_scale: 2.5
+  vertical_force_scale_pybullet: 95.0
+metadata:
+  git_commit: unknown
+  method: random
+  note: Simulation-optimized parameters; must be re-evaluated in full-order PyBullet
+    and must not be used directly on hardware.
+  score: 4.66604278747865

@@ -1,0 +1,38 @@
+<launch>
+  <arg name="headless" default="false"/>
+  <arg name="paused" default="false"/>
+  <arg name="gui" default="true"/>
+  <arg name="controller_type" default="conditional"/>
+  <arg name="trial_config" default="$(find a1_lateral_recovery)/config/stage_b_quick.yaml"/>
+  <arg name="log_dir" default="$(env HOME)/unitree_a1_lab/conditional_lateralization_a1/results/stage_b_quick"/>
+  <arg name="dry_run" default="true"/>
+  <arg name="world_name" default="$(find gazebo_ros)/worlds/empty.world"/>
+  <arg name="a1_urdf" default="$(find a1_description)/urdf/a1_sim_no_plugins.urdf"/>
+
+  <param name="/a1_lateral_recovery/dry_run" value="$(arg dry_run)"/>
+  <param name="/a1_lateral_recovery/controller_type" value="$(arg controller_type)"/>
+  <param name="/a1_lateral_recovery/trial_config" value="$(arg trial_config)"/>
+  <param name="/a1_lateral_recovery/log_dir" value="$(arg log_dir)"/>
+  <param name="/a1_lateral_recovery/use_unitree_ros" value="true"/>
+  <param name="/a1_lateral_recovery/use_simplified_model" value="false"/>
+  <param name="/a1_lateral_recovery/a1_urdf" value="$(arg a1_urdf)"/>
+
+  <include file="$(find gazebo_ros)/launch/empty_world.launch">
+    <arg name="world_name" value="$(arg world_name)"/>
+    <arg name="paused" value="$(arg paused)"/>
+    <arg name="gui" value="$(arg gui)"/>
+    <arg name="headless" value="$(arg headless)"/>
+    <arg name="use_sim_time" value="true"/>
+  </include>
+
+  <param name="robot_description" textfile="$(arg a1_urdf)"/>
+  <node pkg="gazebo_ros" type="spawn_model" name="a1_urdf_spawner" output="screen"
+        args="-urdf -z 0.45 -model a1_gazebo -param robot_description"/>
+
+  <node pkg="a1_lateral_recovery" type="phase_estimator_node.py" name="phase_estimator" output="screen"/>
+  <node pkg="a1_lateral_recovery" type="margin_gate_node.py" name="margin_gate" output="screen"/>
+  <node pkg="a1_lateral_recovery" type="controller_node.py" name="controller" output="screen"/>
+  <node pkg="a1_lateral_recovery" type="safety_monitor_node.py" name="safety_monitor" output="screen"/>
+  <node pkg="a1_lateral_recovery" type="external_force_dryrun_node.py" name="external_force_dryrun" output="screen"/>
+  <node pkg="a1_lateral_recovery" type="trial_manager_node.py" name="trial_manager" output="screen"/>
+</launch>

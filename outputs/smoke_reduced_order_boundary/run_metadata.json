@@ -1,0 +1,10 @@
+{
+  "experiment_family": "reduced_order_proxy_boundary_map",
+  "git_commit": "unknown",
+  "command": "scripts/run_recovery_boundary_map.py --controllers symmetric conditional_all_channels --phase-bins 2 --impulse-values 0,2 --speeds 0.35 --frictions 0.8 --seeds 0 --output-dir outputs/smoke_reduced_order_boundary",
+  "controllers": [
+    "symmetric",
+    "conditional_all_channels"
+  ],
+  "note": "Reduced-order/proxy map for exploration and condition design; do not mix with full-order PyBullet evidence."
+}

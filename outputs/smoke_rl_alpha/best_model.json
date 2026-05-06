@@ -1,0 +1,33 @@
+{
+  "model_type": "linear_sigmoid_alpha_gate_scaffold",
+  "weights": [
+    0.6006732120635233,
+    -1.9097474744395608,
+    -0.005347571242428351,
+    -0.7628631176090896,
+    0.12011299524037033,
+    -0.05099507462642115,
+    0.5462612349226894,
+    -1.1070911299133552,
+    -1.7833848258343195,
+    1.595320881352323,
+    1.1694395886303812
+  ],
+  "bias": -1.5519827609457282,
+  "score_proxy": 1.5434327505886696,
+  "obs": [
+    "sigma",
+    "sin_sigma",
+    "cos_sigma",
+    "jy_hat",
+    "vy",
+    "phi",
+    "phi_dot",
+    "m_cap",
+    "m_rob",
+    "speed",
+    "friction"
+  ],
+  "git_commit": "unknown",
+  "note": "Reduced-order alpha-gate scaffold only; not full-order or hardware evidence."
+}

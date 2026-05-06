@@ -1,0 +1,8 @@
+{
+  "episodes": 20,
+  "mean_reward": 1.4531160112956865,
+  "recovery_proxy_rate": 1.0,
+  "mean_nominal_alpha": 0.0002903780241467757,
+  "git_commit": "unknown",
+  "note": "Reduced-order alpha scaffold evaluation only; not full-order or hardware evidence."
+}

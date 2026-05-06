@@ -1,0 +1,11 @@
+delta_on: 0.6
+delta_off: 0.84
+eps_model_default: 0.7
+use_phase_dependent_eps: false
+surrogate_path: "data/boundary/logistic_surrogate.json"
+jmax_default: 5.0
+logistic_thresholds:
+  j50_probability: 0.5
+  j95_probability: 0.95
+alpha_smoothing: 0.15
+

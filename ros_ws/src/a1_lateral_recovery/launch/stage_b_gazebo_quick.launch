@@ -1,0 +1,24 @@
+<launch>
+  <arg name="headless" default="false"/>
+  <arg name="paused" default="false"/>
+  <arg name="gui" default="true"/>
+  <arg name="controller_type" default="conditional"/>
+  <arg name="trial_config" default="$(find a1_lateral_recovery)/config/stage_b_quick.yaml"/>
+  <arg name="log_dir" default="$(env HOME)/unitree_a1_lab/conditional_lateralization_a1/results/stage_b_quick"/>
+  <arg name="use_unitree_ros" default="false"/>
+  <arg name="use_simplified_model" default="true"/>
+  <arg name="dry_run" default="true"/>
+
+  <include file="$(find a1_lateral_recovery)/launch/stage_b_gazebo.launch">
+    <arg name="headless" value="$(arg headless)"/>
+    <arg name="paused" value="$(arg paused)"/>
+    <arg name="gui" value="$(arg gui)"/>
+    <arg name="controller_type" value="$(arg controller_type)"/>
+    <arg name="trial_config" value="$(arg trial_config)"/>
+    <arg name="log_dir" value="$(arg log_dir)"/>
+    <arg name="use_unitree_ros" value="$(arg use_unitree_ros)"/>
+    <arg name="use_simplified_model" value="$(arg use_simplified_model)"/>
+    <arg name="dry_run" value="$(arg dry_run)"/>
+  </include>
+</launch>
+

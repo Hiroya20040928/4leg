@@ -1,0 +1,35 @@
+<launch>
+  <arg name="headless" default="false"/>
+  <arg name="paused" default="false"/>
+  <arg name="gui" default="true"/>
+  <arg name="scenario" default="conditional_impulse"/>
+  <arg name="scene_duration" default="90.0"/>
+  <arg name="scene_speed" default="0.8"/>
+  <arg name="impulse_time" default="18.0"/>
+  <arg name="log_dir" default="$(env HOME)/unitree_a1_lab/conditional_lateralization_a1/results/gazebo_visual_scene"/>
+  <arg name="world_name" default="$(find gazebo_ros)/worlds/empty.world"/>
+  <arg name="a1_urdf" default="$(find a1_description)/urdf/a1_sim_no_plugins.urdf"/>
+
+  <param name="/a1_lateral_recovery/gazebo_scene/scenario" value="$(arg scenario)"/>
+  <param name="/a1_lateral_recovery/gazebo_scene/duration" value="$(arg scene_duration)"/>
+  <param name="/a1_lateral_recovery/gazebo_scene/speed" value="$(arg scene_speed)"/>
+  <param name="/a1_lateral_recovery/gazebo_scene/impulse_time" value="$(arg impulse_time)"/>
+  <param name="/a1_lateral_recovery/log_dir" value="$(arg log_dir)"/>
+  <param name="/a1_lateral_recovery/use_unitree_ros" value="true"/>
+  <param name="/a1_lateral_recovery/use_simplified_model" value="false"/>
+  <param name="/a1_lateral_recovery/a1_urdf" value="$(arg a1_urdf)"/>
+
+  <include file="$(find gazebo_ros)/launch/empty_world.launch">
+    <arg name="world_name" value="$(arg world_name)"/>
+    <arg name="paused" value="$(arg paused)"/>
+    <arg name="gui" value="$(arg gui)"/>
+    <arg name="headless" value="$(arg headless)"/>
+    <arg name="use_sim_time" value="true"/>
+  </include>
+
+  <param name="robot_description" textfile="$(arg a1_urdf)"/>
+  <node pkg="gazebo_ros" type="spawn_model" name="a1_urdf_spawner" output="screen"
+        args="-urdf -z 0.36 -model a1_gazebo -param robot_description"/>
+
+  <node pkg="a1_lateral_recovery" type="gazebo_gait_scene_node.py" name="gazebo_gait_scene" output="screen" required="true"/>
+</launch>

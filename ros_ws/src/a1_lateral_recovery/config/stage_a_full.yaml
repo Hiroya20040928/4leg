@@ -1,0 +1,16 @@
+status_label: full
+simulator: pybullet
+speeds: [0.6, 1.0, 1.4]
+frictions: [0.4, 0.6, 0.8]
+phase_bins: 8
+impulse_start: 0.0
+impulse_stop: 10.0
+impulse_step: 0.5
+near_boundary_bisection_trials: 6
+repeats: 10
+controllers: ["symmetric", "always_asymmetric", "conditional"]
+pulse_duration: 0.02
+noise_levels: ["none", "nominal", "high"]
+max_trial_duration: 5.0
+recovery_window: 3.0
+

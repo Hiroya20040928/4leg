@@ -1,0 +1,6 @@
+{
+  "experiment_family": "reduced_order_proxy_ablation",
+  "git_commit": "unknown",
+  "command": "scripts/run_ablation_study.py --controllers symmetric conditional_all_channels conditional_foot_only --phase-bins 2 --impulse-values 0,2 --seeds 0 --output-dir outputs/smoke_ablation",
+  "note": "Reduced-order/proxy only; full-order PyBullet re-evaluation is required before physical claims."
+}

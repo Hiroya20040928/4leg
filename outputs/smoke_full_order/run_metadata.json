@@ -1,0 +1,9 @@
+{
+  "experiment_family": "full_order_pybullet_grid",
+  "simulator": "full-order A1 URDF PyBullet",
+  "hardware_status": "not-hardware-tested",
+  "git_commit": "unknown",
+  "command": "scripts/run_full_order_grid.py --controllers symmetric conditional_all_channels --phase-values 0 --impulse-values 0 --seeds 0 --speed 0.35 --friction 0.8 --duration 1.2 --no-gui --output-dir outputs/smoke_full_order",
+  "controller_params": "/home/hiroya0928/unitree_a1_lab/conditional_lateralization_a1/ros_ws/src/a1_lateral_recovery/config/controller_params.yaml",
+  "note": "GRF/lateral bias is PyBullet link force, not a hardware WBC command."
+}

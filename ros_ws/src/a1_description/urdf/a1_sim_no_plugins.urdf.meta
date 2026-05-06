@@ -1,0 +1,4 @@
+status: simulation not-hardware-tested
+source_urdf: ros_ws/src/a1_description/urdf/a1.urdf
+removed_plugin_tags: 13
+reason: avoid optional Unitree/Gazebo plugins and hardware-adjacent launch dependencies during dry-run

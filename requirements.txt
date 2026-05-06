@@ -1,0 +1,9 @@
+numpy>=1.22,<1.25
+scipy
+matplotlib
+pyyaml
+pandas
+scikit-learn
+pybullet
+pytest
+pypdf

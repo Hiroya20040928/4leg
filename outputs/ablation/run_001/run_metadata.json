@@ -1,0 +1,6 @@
+{
+  "experiment_family": "reduced_order_proxy_ablation",
+  "git_commit": "unknown",
+  "command": "scripts/run_ablation_study.py --phase-bins 8 --impulse-values 0,1,2,3,4,5,6 --seeds 0,1,2 --output-dir outputs/ablation/run_001",
+  "note": "Reduced-order/proxy only; full-order PyBullet re-evaluation is required before physical claims."
+}

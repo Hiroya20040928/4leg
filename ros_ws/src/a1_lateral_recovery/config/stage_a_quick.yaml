@@ -1,0 +1,13 @@
+status_label: quick
+simulator: pybullet
+speeds: [0.6]
+frictions: [0.8]
+phase_bins: 4
+impulses: [0, 2, 4, 6, 8]
+repeats: 2
+controllers: ["symmetric", "always_asymmetric", "conditional"]
+pulse_duration: 0.02
+noise_levels: ["none"]
+max_trial_duration: 5.0
+recovery_window: 3.0
+

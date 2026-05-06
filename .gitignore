@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+build/
+devel/
+install/
+ros_ws/build/
+ros_ws/devel/
+ros_ws/install/
+logs/
+*.bag
+*.db3
+results/**/*.tmp
+reports/**/*.png~

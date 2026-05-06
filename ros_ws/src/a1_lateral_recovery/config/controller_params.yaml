@@ -1,0 +1,36 @@
+nominal_trot_frequency: 2.0
+nominal_duty_factor: 0.5
+nominal_step_length: 0.16
+nominal_step_width: 0.18
+nominal_body_height: 0.28
+kp_joint: 35.0
+kd_joint: 0.8
+max_lateral_foot_offset: 0.045
+max_touchdown_advance: 0.04
+max_grf_bias: 0.18
+lateral_force_scale_pybullet: 140.0
+vertical_force_scale_pybullet: 95.0
+timing_shift_scale: 2.5
+timing_shift_limit: 0.12
+kJ: 0.007
+kv: 0.015
+kphi: 0.03
+kw: 0.01
+cv: 0.015
+cw: 0.008
+lphi: 0.6
+lw: 0.08
+enable_foot_offset_channel: true
+enable_touchdown_advance_channel: true
+enable_load_bias_channel: true
+enable_lateral_force_channel: true
+cost_weights:
+  fail: 20.0
+  roll: 2.0
+  pitch: 1.0
+  lateral: 2.0
+  yaw: 1.0
+  energy: 0.05
+  alpha: 0.2
+  command: 0.5
+  nominal: 5.0

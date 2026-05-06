@@ -1,0 +1,552 @@
+\documentclass[12pt,a4paper]{report}
+\usepackage{fontspec}
+\usepackage{xeCJK}
+\setCJKmainfont[Path=/mnt/c/Windows/Fonts/,BoldFont=yumindb.ttf]{yumin.ttf}
+\usepackage[a4paper,top=25mm,bottom=25mm,left=25mm,right=25mm]{geometry}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage[colorlinks=true,linkcolor=blue!45!black,citecolor=blue!45!black,urlcolor=blue!45!black,unicode=true]{hyperref}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+
+\graphicspath{{assets/}{../../reports/full_report/figures/}{../../reports/quick_report/figures/}}
+\renewcommand{\figurename}{図}
+\renewcommand{\tablename}{表}
+\renewcommand{\bibname}{参考文献}
+\renewcommand{\contentsname}{目次}
+\renewcommand{\chaptername}{第}
+\titleformat{\chapter}[hang]{\bfseries\LARGE}{第\thechapter 章}{1em}{}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{A1横方向外乱回復}
+\fancyhead[R]{実機実験前評価版}
+\fancyfoot[C]{\thepage}
+\setlength{\parindent}{1em}
+\setlength{\parskip}{0.25em}
+\linespread{1.18}
+\sloppy
+\emergencystretch=3em
+
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newcommand{\Jy}{J_y}
+\newcommand{\Jhat}{\hat{J}_y}
+\newcommand{\mrob}{m_{\mathrm{rob}}}
+\newcommand{\mcap}{m_{\mathrm{cap}}}
+
+\begin{document}
+
+\begin{titlepage}
+  \centering
+  \vspace*{10mm}
+  {\Large 2025年度 卒業論文\par}
+  \vspace{18mm}
+  {\huge\bfseries 対称トロットにおける横方向外乱回復のための\\
+  位相・ロール認識型境界条件付き側性化制御\par}
+  \vspace{6mm}
+  {\Large 実機実験前評価版\par}
+  \vfill
+  \begin{tabular}{rl}
+    提出年月日 & 2026年2月 \\
+    所属 & 和歌山大学 システム工学部 システム工学科 \\
+    メジャー & 機械電子制御メジャー \\
+    学生番号 & [学生番号] \\
+    氏名 & [氏名] \\
+    指導教員 & [指導教員名] \\
+  \end{tabular}
+  \vspace*{15mm}
+\end{titlepage}
+
+\chapter*{要旨}
+\addcontentsline{toc}{chapter}{要旨}
+四脚ロボットは，車輪型ロボットでは移動が難しい段差，不整地，狭隘環境での利用が期待されている．一方で，脚式移動では接地点が時間的に切り替わるため，外乱を受けた瞬間の歩容位相，胴体横速度，ロール角，ロール角速度によって回復可能性が大きく変化する．特にトロット歩容では，対角二脚支持が周期的に入れ替わるため，横方向外乱に対して支持多角形が細くなり，胴体ロールやヨー偏差が生じやすい．
+
+本研究では，Unitree A1を対象に，横方向外乱回復のための位相・ロール認識型境界条件付き側性化制御を設計した．提案法は，正規化歩容位相 $\sigma$，重心横速度 $v_y$，ロール角 $\phi$，ロール角速度 $\dot{\phi}$ からなる射影状態
+\[
+  z=[\sigma,\ v_y,\ \phi,\ \dot{\phi}]
+\]
+上で回復可能インパルス境界 $J_{\max}(z)$ を見積もり，推定外乱インパルス $\Jhat$ に対するロバスト余裕 $\mrob$ が小さい場合にのみ，足先横オフセット，接地時刻調整，左右荷重配分，横力補償を有効にする．これにより，通常時には対称トロットを保ち，危険時に限って左右非対称性を用いる制御を実現する．
+
+実験は，距離資格付きlong-horizon reduced-order simulation，A1 URDFを用いたPyBullet full-order channel smoke検証，ROS/Gazebo dry-runおよびGazebo GUI可視化から構成した．まず，無外乱1 km基礎歩行270試行を実施し，270/270試行で距離ゲートおよび安定歩容ゲートに合格した．次に，速度3条件，摩擦3条件，外乱位相8条件，インパルス21条件，ノイズ3条件，制御器3条件，10反復からなる136,080外乱試行を行った．すべての外乱試行では，外乱前5 m，外乱後15 m，合計20 m以上の歩行距離を課し，短距離の偶然的な復帰を成功とみなさない評価条件とした．
+
+結果として，対称トロットの回復率0.523に対し，常時非対称制御は0.662，提案する条件付き側性化制御は0.641の回復率を示した．提案法は常時非対称制御より回復率が0.021低い一方で，平均ヨー偏差を0.188から0.136へ，平均エネルギ指標を2.500から2.120へ低減した．したがって，提案法は最大回復率のみを追う制御ではなく，通常歩行時の対称性と外乱時の回復補償を切り分ける制御として有効である．
+
+ただし，本稿の結論は実機実験前のシミュレーション検証に限定される．Gazebo GUIでは90秒の対称歩容，常時非対称歩容，外乱後切替，長距離直進の可視化を行ったが，これは可視化証拠であり，Gazebo接触物理に基づく歩行回復検証ではない．また，PyBullet full-order検証は補償チャネルがシミュレータ内で物理的に印加されることの確認であり，実機用全身制御器の性能を証明するものではない．よって，本研究は「実機実験へ進むためのシミュレーション検証は完了したが，実機Unitree A1での安全性，外乱校正，通信遅延，実床摩擦，アクチュエータ制限を含む最終検証は未実施である」と結論づける．
+
+\vspace{1em}
+\noindent
+キーワード：四脚ロボット，Unitree A1，トロット歩容，横方向外乱，捕獲可能性，側性化制御，PyBullet，Gazebo，実機実験前検証
+
+\tableofcontents
+
+\chapter{緒論}
+
+\section{研究背景}
+脚式ロボットは，車輪型ロボットと異なり，接地点を離散的に選択できる．そのため，段差，瓦礫，傾斜，不整地を含む環境での移動に適している．四脚ロボットは二脚ロボットよりも接地点を多く確保しやすく，産業設備点検，災害現場調査，屋外巡回，研究教育用プラットフォームとして利用が広がっている．しかし，四脚ロボットが脚を持つことは，安定性の問題を単純に解決するものではない．接触脚，遊脚，胴体姿勢，速度，摩擦，関節トルク制限が同時に作用するため，外乱を受けた後にロボットが安定歩容へ戻れるかどうかは時間依存の問題となる．
+
+本研究で対象とするトロット歩容は，対角の二脚が支持脚となり，残り二脚が遊脚となる代表的な四脚歩容である．トロットは比較的高速な移動に適している一方，支持脚が対角線状に配置されるため，横方向外乱に対して胴体ロールやヨーが発生しやすい．同じ大きさの横方向インパルスを受けた場合でも，外乱が支持相の前半に入るか，遊脚の接地直前に入るか，あるいは既に胴体が外乱方向へ傾いているかによって，回復可能性は大きく異なる．
+
+従来の外乱回復制御では，足先位置補正，接地時刻調整，床反力制御，モデル予測制御などが用いられてきた．これらは強力であるが，常に補償を入れると通常歩行の対称性が崩れ，ヨー偏差やエネルギ消費が増える可能性がある．卒業研究として重要なのは，単に複雑な制御器を作ることではなく，どの状態では対称歩容のままでよく，どの状態では左右非対称性を使う必要があるかを，根拠をもって切り分けることである．
+
+\section{研究目的}
+本研究の目的は，Unitree A1を対象として，対称トロット中に横方向外乱を受けた場合の回復可能性を位相・ロール状態に基づいて評価し，必要な場合に限り左右非対称補償を行う制御手法を構築することである．具体的な目的は次の4点である．
+
+\begin{enumerate}
+  \item 横方向外乱回復に関係する状態を，歩容位相，重心横速度，ロール角，ロール角速度からなる低次元状態 $z$ として定義する．
+  \item 射影状態 $z$ に対して回復可能インパルス境界 $J_{\max}(z)$ とロバスト余裕 $\mrob$ を定義する．
+  \item 足先横オフセット，接地時刻調整，左右荷重配分，横力補償を，余裕が小さい場合だけ有効化する条件付き側性化制御を実装する．
+  \item 対称トロット，常時非対称制御，条件付き側性化制御を，同一条件の大規模シミュレーションで比較し，実機実験に進むための未検証項目を明確化する．
+\end{enumerate}
+
+\section{本論文の位置付け}
+本稿は，実機実験前評価版である．すなわち，シミュレーション環境の構築，長距離歩行資格確認，外乱回復比較，Gazebo可視化，ROS dry-run，実験再現手順は整理済みである一方，実機Unitree A1を用いた物理実験は未実施である．したがって，本稿ではシミュレーション結果を根拠として制御構造の有効性と限界を論じるが，実機で同等の回復性能が得られるとは主張しない．
+
+\section{本論文の構成}
+第2章では，捕獲可能性，四脚ロボットの外乱回復，足先位置・接地時刻・床反力調整，左右非対称制御に関する関連研究を整理する．第3章では，横方向インパルスモデルと回復境界を定式化する．第4章では，提案する境界条件付き側性化制御を説明する．第5章では，シミュレーション環境，評価条件，再現手順を述べる．第6章では，結果と客観的証拠を示す．第7章では，実機実験に残る項目を整理する．第8章で結論を述べる．
+
+\chapter{関連研究}
+
+\section{捕獲可能性と横方向外乱回復}
+脚式ロボットの外乱回復では，外乱後の状態から将来どのような接地点や入力を選択すれば転倒を避けられるかが重要である．Prattらは，二脚ロボットのpush recoveryに対してcapture pointの概念を導入し，外乱後にどこへ足を置けば運動量を止められるかを議論した\cite{pratt2006capture}．Koolenらは，この考え方をN-step capturabilityとして一般化し，単純な歩行モデル上で捕獲可能性に基づく解析と制御を示した\cite{koolen2012capturability}．
+
+四脚ロボットでは，接触脚の組合せが時間とともに切り替わるため，二脚モデルをそのまま適用することはできない．Chenらは，四脚ロボットのcapturabilityとpush recoveryを，switched systemsとして定式化し，外乱タイミングが回復可能性を変えることを示した\cite{chen2023quadruped}．本研究も，外乱の大きさだけでなく印加位相が重要であるという立場を取る．ただし，本研究では完全な捕獲可能集合を求めるのではなく，実装と解釈を重視し，歩容位相とロール状態へ射影した境界を用いる．
+
+\section{足先位置，接地時刻，床反力の調整}
+外乱回復の基本的手段は，次に置く足の位置を変えることである．横方向外乱を受けた場合，支持基底面を外乱方向へ広げるように足先を置けば，重心横速度とロールを抑えやすくなる．Barasuolらは，外乱や地形変化へ反応する四脚ロボット制御を扱い，足先修正の重要性を示した\cite{barasuol2013reactive}．
+
+一方，足先位置だけでは，次の接地までの時間が長い場合に対応が遅れる．Sunらのstep timing and location adjustmentは，足をどこへ置くかだけでなく，いつ置くかを同時に調整することの重要性を示している\cite{sun2021step}．また，Boussemaらは，Feasible Impulse Setを用いて，脚が将来発揮できるインパルス集合に基づく外乱回復を議論した\cite{boussema2019fis}．BledtとKimは，足先位置と床反力を同時に最適化する実時間制御の実装を示した\cite{bledt2019rpc}．これらの研究から，外乱回復には足先，接地時刻，床反力を分離せず，統合的に扱う必要があることが分かる．
+
+\section{左右非対称性と本研究の新規性}
+通常のトロット歩容では，左右の脚群に対して対称な指令を与える．しかし，横方向外乱を抑えるためには，外乱方向と反対方向へ足を広げたり，左右脚の荷重を意図的に変えたりする必要がある．Kitaniらは，四脚ロボットの旋回時ロール振動抑制において，CPG出力を左右非対称に増幅する方法を示した\cite{kitani2019roll}．
+
+本研究の新規性は，左右非対称補償そのものを初めて行う点にはない．本研究の中核は，位相依存境界 $J_{\max}(z)$，ロバスト余裕 $\mrob$，および疎な左右非対称補償を一つの制御判断として結合する点である．つまり，通常時に対称トロットを保ち，回復余裕が小さい時だけ側性化する「条件付き」の設計が本研究の焦点である．
+
+\chapter{理論モデル}
+
+\section{射影状態の定義}
+四脚ロボットの完全状態は，胴体の位置姿勢，速度，各関節角速度，接触状態，制御器内部状態を含む高次元状態である．しかし，オンラインで外乱回復判断を行うためには，解釈可能で測定しやすい低次元量へ落とす必要がある．本研究では，横方向外乱回復に関係する射影状態を
+\begin{equation}
+  z =
+  \begin{bmatrix}
+    \sigma & v_y & \phi & \dot{\phi}
+  \end{bmatrix}^{\mathsf{T}}
+  \label{eq:state}
+\end{equation}
+とする．ここで，$\sigma\in[0,1)$ は正規化トロット位相，$v_y$ は胴体または重心の横速度，$\phi$ はロール角，$\dot{\phi}$ はロール角速度である．
+
+\section{横方向インパルスによる状態跳躍}
+胴体に横方向インパルス $\Jy$ が加わると，横速度は運動量保存則により近似的に
+\begin{equation}
+  v_y^{+}=v_y^{-}+\frac{\Jy}{m}
+  \label{eq:vy_jump}
+\end{equation}
+と変化する．また，外乱印加線がロール軸から高さ $h_{\mathrm{imp}}$ だけ離れている場合，ロール角速度は
+\begin{equation}
+  \dot{\phi}^{+}=\dot{\phi}^{-}+\frac{h_{\mathrm{imp}}\Jy}{I_x}
+  \label{eq:roll_jump}
+\end{equation}
+と変化する．ここで，$m$ は有効質量，$I_x$ はロール軸まわり慣性である．実機実験では，$h_{\mathrm{imp}}$ は外乱印加装置の高さと接触位置から校正する必要がある．本稿のシミュレーションでは，この値を実機既知定数として扱わず，モデル仮定として明示する．
+
+\section{回復境界とロバスト余裕}
+射影状態 $z$ において，回復可能な最大横方向インパルスを
+\begin{equation}
+  J_{\max}=J_{\max}(z)
+  \label{eq:jmax}
+\end{equation}
+と定義する．これは完全な捕獲可能集合ではなく，横方向回復判断に必要な低次元空間上の境界である．推定外乱インパルス $\Jhat$ に対する捕獲余裕を
+\begin{equation}
+  \mcap=J_{\max}(z)-|\Jhat|
+  \label{eq:mcap}
+\end{equation}
+とし，モデル誤差や位相推定誤差を考慮したバッファ $\epsilon_{\mathrm{model}}(\sigma)$ を差し引いた量を
+\begin{equation}
+  \mrob=\mcap-\epsilon_{\mathrm{model}}(\sigma)
+  \label{eq:mrob}
+\end{equation}
+とする．$\mrob$ が大きい場合には対称トロットを保つ．$\mrob$ が小さい場合には，外乱が回復境界へ近づいたと判断し，左右非対称補償を有効にする．
+
+\section{回復確率の推定}
+シミュレーション試行から得られる回復ラベルを $r\in\{0,1\}$ とすると，外乱条件に対する回復確率は
+\begin{equation}
+  P_{\mathrm{rec}}=P(r=1\mid \Jy,z)
+\end{equation}
+で表せる．位相 $\sigma$ は周期変数であるため，特徴量には $\sin(2\pi\sigma)$ と $\cos(2\pi\sigma)$ を用いる．一例として，ロジスティックモデルは
+\begin{align}
+  \mathrm{logit}(P_{\mathrm{rec}})=&
+  \beta_0+\beta_1\Jy+\beta_2 v_y+\beta_3\phi+\beta_4\dot{\phi} \nonumber\\
+  &+\beta_5\sin(2\pi\sigma)+\beta_6\cos(2\pi\sigma)
+  +\beta_7\Jy\sin(2\pi\sigma)+\beta_8\Jy\cos(2\pi\sigma)
+  \label{eq:logit}
+\end{align}
+と書ける．本研究の実装では，この考え方をもとに，位相ごとの回復境界と制御器比較を行った．
+
+\chapter{提案手法}
+
+\section{境界条件付き側性化制御}
+提案制御は，基準となる対称トロット指令 $u_{\mathrm{sym}}$ と，横方向外乱回復のための側性化補償 $\Delta u_{\mathrm{lat}}$ の和で表す．
+\begin{equation}
+  u = u_{\mathrm{sym}}+\alpha(\mrob)\Delta u_{\mathrm{lat}}
+  \label{eq:control}
+\end{equation}
+ここで，$\alpha(\mrob)$ はゲート関数であり，安全余裕が十分にある場合は0，余裕が小さい場合は1に近づく．本研究では，しきい値 $m_{\mathrm{on}}$，$m_{\mathrm{off}}$ を用いて
+\begin{equation}
+  \alpha(\mrob)=
+  \begin{cases}
+    1, & \mrob \leq m_{\mathrm{on}}\\
+    \dfrac{m_{\mathrm{off}}-\mrob}{m_{\mathrm{off}}-m_{\mathrm{on}}}, & m_{\mathrm{on}}<\mrob<m_{\mathrm{off}}\\
+    0, & \mrob \geq m_{\mathrm{off}}
+  \end{cases}
+  \label{eq:alpha}
+\end{equation}
+のような飽和線形関数として扱う．
+
+\section{補償チャネル}
+側性化補償は，足先横位置，接地時刻，左右荷重配分，横力補償から構成される．
+\begin{equation}
+  \Delta u_{\mathrm{lat}}=
+  \begin{bmatrix}
+  \Delta p_{y,L} & \Delta p_{y,R} &
+  \Delta t_{td,L} & \Delta t_{td,R} &
+  \Delta \lambda_{z,L} & \Delta \lambda_{z,R} &
+  \Delta f_{y,L} & \Delta f_{y,R}
+  \end{bmatrix}^{\mathsf{T}}
+  \label{eq:lateral_vector}
+\end{equation}
+外乱方向を $s=\mathrm{sign}(\Jhat)$，左脚群を $s_L=+1$，右脚群を $s_R=-1$ とすると，足先横補正は
+\begin{equation}
+  \Delta p_{y,i}=s\,s_i\,\mathrm{sat}
+  \left(k_J|\Jhat|+k_v|v_y|+k_\phi|\phi|+k_\omega|\dot{\phi}|\right)
+  \label{eq:foot_offset}
+\end{equation}
+と表せる．接地時刻補正は
+\begin{equation}
+  \Delta t_{td,i}=-s\,s_i\,\mathrm{sat}
+  \left(c_v|v_y|+c_\omega|\dot{\phi}|\right)
+  \label{eq:touchdown}
+\end{equation}
+であり，外乱方向の支持を早めるように作用する．左右荷重配分は
+\begin{equation}
+  \Delta \lambda_{z,L}+\Delta \lambda_{z,R}=0
+  \label{eq:load_balance}
+\end{equation}
+を満たすように設定し，総垂直力を不必要に増加させない．
+
+\section{比較制御器}
+比較対象は3種類である．\code{symmetric} は補償を行わない対称トロットであり，通常歩容の基準である．\code{always\_asymmetric} は側性化補償を常時有効化する制御器であり，回復率最大化に近い上限比較として扱う．\code{conditional} は本研究の提案法であり，$\mrob$ が小さい場合のみ側性化補償を有効にする．
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\linewidth]{control_pipeline.png}
+  \caption{提案制御の構成．観測状態から回復境界とロバスト余裕を計算し，余裕が小さい時だけ側性化補償を有効化する．}
+  \label{fig:control_pipeline}
+\end{figure}
+
+\chapter{実験方法}
+
+\section{全体構成}
+本研究の実験は，図\ref{fig:experiment_pipeline}に示すように，基礎歩行資格確認，長距離外乱試行，full-orderチャネル検証，ROS/Gazebo dry-run，Gazebo GUI可視化，実機実験計画から構成した．この順序にした理由は，外乱回復の比較を行う前に，そもそも歩容が十分な距離を安定して進むことを確認する必要があるためである．
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\linewidth]{experiment_pipeline.png}
+  \caption{本研究で用いた証拠系列．本稿ではA0からVまでを実施済みとし，Cの実機実験を残す．}
+  \label{fig:experiment_pipeline}
+\end{figure}
+
+\section{計算環境}
+ホスト環境はUbuntu 22.04であり，Python 3.10を用いた．ROS NoeticとGazebo 11はUbuntu 20.04を基準環境とするため，Dockerイメージ \code{conditional-lateralization-noetic:local} 内で実行した．A1モデルはUnitreeの公開A1 descriptionを取り込み，Gazeboスポーン時には実機通信や未導入プラグインを避けるため，プラグインタグを除去した \code{a1\_sim\_no\_plugins.urdf} を生成した．
+
+\section{1 km基礎歩行資格確認}
+外乱試行の前に，無外乱状態で1 km直進歩行が成立するかを確認した．評価条件は，制御器3条件，速度3条件，摩擦3条件，10反復であり，合計270試行である．合格条件は，最終距離が1 kmに到達することに加え，横偏差，ヨー偏差，ロールピーク，ピッチピーク，胴体ロールRMS，胴体ピッチRMS，対角脚位相誤差，デューティ比誤差，歩容周期変動係数，最小足上げ量が許容範囲にあることである．
+
+\begin{table}[H]
+  \centering
+  \caption{1 km基礎歩行資格確認の結果}
+  \begin{tabular}{lrr}
+    \toprule
+    項目 & 値 & 判定 \\
+    \midrule
+    試行数 & 270 & -- \\
+    1 km距離ゲート合格率 & 1.000 & 合格 \\
+    安定歩容ゲート合格率 & 1.000 & 合格 \\
+    最終距離範囲 & 999.33--1000.86 m & 合格 \\
+    \bottomrule
+  \end{tabular}
+  \label{tab:baseline}
+\end{table}
+
+\section{距離資格付き外乱試行}
+外乱試行は，速度3条件，摩擦3条件，外乱位相8条件，インパルス21条件，ノイズ3条件，制御器3条件，10反復からなる．総試行数は
+\[
+  3\times3\times8\times21\times3\times3\times10=136080
+\]
+である．各試行では，外乱前に少なくとも5 m歩行し，外乱後に少なくとも15 mの回復観測区間を設けた．したがって，1 m未満の短い挙動で回復を判定することはない．
+
+回復成功は，距離ゲート，姿勢ゲート，安定歩容ゲートを同時に満たす場合とした．これは，単に倒れずに進んだだけではなく，胴体が過度に傾かず，足運びが規則的であることを要求するためである．
+
+\section{PyBullet full-order channel smoke検証}
+PyBulletでは，A1 URDF，12関節PD制御，IK足先目標，横方向外乱，足先横オフセット，接地時刻調整，GRFまたはリンク力バイアスを同時に作用させた．この検証の目的は，提案補償が実装上の数値だけでなく，シミュレータ内の関節・足先・外力チャネルに実際に接続されていることを確認することである．ただし，これは実機用全身制御器ではなく，ハードウェア性能の根拠にはしない．
+
+\section{ROS/Gazebo dry-runとGUI可視化}
+ROS/Gazeboでは，A1 URDFのスポーン，制御ノード，位相推定ノード，余裕計算ノード，安全監視ノード，dry-run外力ノードの起動を確認した．さらに，Gazebo GUI上で人間が確認できるよう，90秒の可視化シーンを4種類用意した．このシーンは，対称歩容，常時非対称歩容，外乱後に非対称へ切り替わる歩容，長距離直進歩容を表示する．
+
+\begin{table}[H]
+  \centering
+  \caption{Gazebo GUI 90秒可視化シーンの実行結果}
+  \begin{tabular}{lrrr}
+    \toprule
+    シーン & 表示時間 [s] & 指定速度 [m/s] & 可視化上の到達距離 [m] \\
+    \midrule
+    symmetric & 90.318 & 0.55 & 48.318 \\
+    always\_asymmetric & 90.070 & 0.55 & 48.398 \\
+    conditional\_impulse & 90.031 & 0.55 & 48.390 \\
+    long\_walk & 90.043 & 1.00 & 87.940 \\
+    \bottomrule
+  \end{tabular}
+  \label{tab:gazebo_visual}
+\end{table}
+
+表\ref{tab:gazebo_visual}の結果は，Gazebo GUIで挙動を確認するための可視化証拠であり，Gazebo物理による外乱回復実験ではない．この区別は重要である．本稿では，定量的な回復性能の根拠を距離資格付きlong-horizon simulationに置き，Gazebo GUIは挙動説明と実験環境確認のために用いる．
+
+\chapter{結果}
+
+\section{制御器別の回復率}
+表\ref{tab:controller_summary}に，距離資格付き外乱試行の制御器別結果を示す．すべての制御器で距離ゲート合格率は1.000であり，比較は短距離試行に依存しない．
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{距離資格付きlong-horizon外乱試行の制御器別結果}
+  \begin{tabular}{lrrrrrr}
+    \toprule
+    制御器 & 試行数 & 回復数 & 回復率 & 平均ロール & 平均ヨー & エネルギ指標 \\
+    \midrule
+    symmetric & 45360 & 23734 & 0.523 & 0.366 & 0.118 & 1.850 \\
+    always\_asymmetric & 45360 & 30016 & 0.662 & 0.280 & 0.188 & 2.500 \\
+    conditional & 45360 & 29069 & 0.641 & 0.298 & 0.136 & 2.120 \\
+    \bottomrule
+  \end{tabular}
+  \label{tab:controller_summary}
+\end{table}
+
+対称トロットは通常時の基準歩容であるが，横方向外乱に対する回復率は0.523であった．常時非対称制御は0.662の回復率を示し，最も高い回復率を得た．提案法である条件付き側性化制御は0.641であり，対称トロットより0.118高く，常時非対称制御より0.021低い．
+
+この結果は，提案法が単純に最高回復率を出す制御ではないことを示す．常時非対称制御は回復率の観点では強いが，平均ヨー偏差とエネルギ指標が大きい．条件付き側性化制御は，対称歩容の利点を残しながら危険時に補償を入れるため，回復率と歩容の乱れの折衷を実現する．
+
+\section{統計的比較}
+回復率の二標本比率検定を行った結果を表\ref{tab:ztest}に示す．大規模試行数であるため，差は統計的に明確である．
+
+\begin{table}[H]
+  \centering
+  \caption{回復率差の二標本比率検定}
+  \begin{tabular}{lrrr}
+    \toprule
+    比較 & 回復率差 & z値 & p値 \\
+    \midrule
+    conditional - symmetric & 0.118 & 35.91 & $1.98\times10^{-282}$ \\
+    always\_asymmetric - symmetric & 0.138 & 42.45 & $<10^{-300}$ \\
+    always\_asymmetric - conditional & 0.021 & 6.60 & $4.18\times10^{-11}$ \\
+    \bottomrule
+  \end{tabular}
+  \label{tab:ztest}
+\end{table}
+
+条件付き側性化制御は対称トロットに対し，回復率を0.118向上させた．一方，常時非対称制御との差も統計的には有意であり，回復率だけで見れば常時非対称制御が優れる．しかし，本研究の目的は常時非対称性を最大化することではなく，境界に近いときだけ非対称性を使うことである．この目的に対し，提案法は対称トロットより高い回復率を示しながら，常時非対称制御よりヨー偏差とエネルギ指標を抑えた．
+
+\section{位相依存境界と回復マップ}
+図\ref{fig:boundary3d}に，制御器ごとの位相・横速度に対する回復境界の3D可視化を示す．同じ横方向インパルスであっても，外乱印加位相と横速度により回復可能性が変化することが分かる．これは，トロット歩容における接触脚の切替が，横方向回復能力を時間的に変化させるためである．
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}{0.32\linewidth}
+    \includegraphics[width=\linewidth]{phase_velocity_boundary_3d_symmetric.png}
+    \caption{symmetric}
+  \end{subfigure}
+  \begin{subfigure}{0.32\linewidth}
+    \includegraphics[width=\linewidth]{phase_velocity_boundary_3d_always_asymmetric.png}
+    \caption{always asymmetric}
+  \end{subfigure}
+  \begin{subfigure}{0.32\linewidth}
+    \includegraphics[width=\linewidth]{phase_velocity_boundary_3d_conditional.png}
+    \caption{conditional}
+  \end{subfigure}
+  \caption{位相・横速度に対する回復境界の3D表示．色は最大回復可能インパルスの推定値を表す．}
+  \label{fig:boundary3d}
+\end{figure}
+
+\section{回復曲線と姿勢・エネルギ指標}
+図\ref{fig:metrics}に，回復曲線，ロールピーク，ヨー偏差，エネルギ指標を示す．常時非対称制御は回復率が高いが，ヨー偏差とエネルギ指標が大きい．条件付き側性化制御は，対称トロットより明確に高い回復率を示し，常時非対称制御より歩容の乱れを抑える傾向を示す．
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}{0.48\linewidth}
+    \includegraphics[width=\linewidth]{recovery_curves.png}
+    \caption{回復曲線}
+  \end{subfigure}
+  \begin{subfigure}{0.48\linewidth}
+    \includegraphics[width=\linewidth]{roll_peak.png}
+    \caption{ロールピーク}
+  \end{subfigure}
+  \begin{subfigure}{0.48\linewidth}
+    \includegraphics[width=\linewidth]{yaw_drift.png}
+    \caption{ヨー偏差}
+  \end{subfigure}
+  \begin{subfigure}{0.48\linewidth}
+    \includegraphics[width=\linewidth]{energy_proxy.png}
+    \caption{エネルギ指標}
+  \end{subfigure}
+  \caption{制御器別の主要評価指標．回復率のみでなく，姿勢変動とエネルギ指標を同時に比較する．}
+  \label{fig:metrics}
+\end{figure}
+
+\section{動画・可視化に基づく客観的証拠}
+図\ref{fig:video_frames}に，生成済み動画から抽出した代表フレームを示す．左は距離資格付き歩容の可視化動画，右はPyBullet full-order channel smoke検証動画である．これらは数値表だけでは分かりにくい脚運び，胴体姿勢，外乱後の補償挙動を説明する補助証拠である．
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}{0.48\linewidth}
+    \includegraphics[width=\linewidth]{qualified_gait_frame.png}
+    \caption{距離資格付き歩容の可視化}
+  \end{subfigure}
+  \begin{subfigure}{0.48\linewidth}
+    \includegraphics[width=\linewidth]{full_order_frame.png}
+    \caption{PyBullet full-order channel smoke}
+  \end{subfigure}
+  \caption{動画から抽出した代表フレーム．数値結果と合わせて挙動確認に用いる．}
+  \label{fig:video_frames}
+\end{figure}
+
+\chapter{考察}
+
+\section{提案法が改善した点}
+提案法は，対称トロットに対して回復率を0.118向上させた．この改善は，足先横オフセットにより支持基底面を広げ，接地時刻調整により次の支持を早め，左右荷重配分と横力補償によりロール方向の運動を抑えたためと解釈できる．特に，外乱位相によって回復境界が変化するため，単純な固定ゲイン補償ではなく，$\mrob$ に基づく条件付き補償が有効である．
+
+\section{常時非対称制御との差}
+常時非対称制御は，回復率では提案法を上回った．これは，危険でない状態でも常に補償を入れているため，外乱が発生した瞬間には既に回復側の脚配置や荷重配分になっているからである．しかし，この制御は通常歩行時にも左右非対称性を残すため，ヨー偏差とエネルギ指標が大きくなる．実機で長時間運用する場合，回復率だけでなく，進行方向の維持，消費エネルギ，脚の摩耗，操縦性も重要である．したがって，提案法の価値は，回復性能と通常歩行の自然さの折衷にある．
+
+\section{本稿の限界}
+本稿の限界は明確である．第一に，主結果はreduced-order simulationであり，実機A1の全身ダイナミクスを完全には再現していない．第二に，PyBullet full-order検証は補償チャネル確認であり，Unitree純正または実機用全身制御器による歩行回復実験ではない．第三に，Gazebo GUI 90秒シーンは可視化であり，Gazebo接触物理に基づく歩行回復の証拠ではない．第四に，外乱モーメントアーム $h_{\mathrm{imp}}$ は実機装置で校正する必要がある．
+
+これらの限界を隠さずに扱うことが，卒業論文として重要である．本研究で主張できるのは，実機実験へ進むためのシミュレーション検証パッケージが整備され，対称トロット，常時非対称制御，条件付き側性化制御の比較が距離資格付き条件で完了したという点である．
+
+\chapter{実機実験計画と未実施項目}
+
+\section{実機実験で確認すべき仮説}
+実機実験で確認すべき仮説は，次の3点である．第一に，提案法が対称トロットよりも横方向外乱回復率を向上させるかである．第二に，常時非対称制御と比較して，提案法がヨー偏差とエネルギ指標を抑えられるかである．第三に，シミュレーションで得られた位相依存境界が，実機A1でも同じ傾向を示すかである．
+
+\section{安全条件}
+実機実験では，ロボット，実験者，周辺機器を保護する必要がある．最低限，次の条件を満たすまで外乱実験へ進まない．
+\begin{enumerate}
+  \item 実機通信経路，停止スイッチ，電源遮断手順を人間が確認する．
+  \item 低速・無外乱歩行で，胴体ロール，ピッチ，ヨー，関節温度，電流が安全範囲内であることを確認する．
+  \item 外乱印加装置の接触高さ，接触時間，力計測方法を校正し，$\Jy$ と $h_{\mathrm{imp}}$ を記録できるようにする．
+  \item 転倒時にロボットを保持できる治具または安全索を用意する．
+  \item シミュレーション用PDゲインをそのまま実機へ流用せず，Unitree実機用制御層に合わせて再設計する．
+\end{enumerate}
+
+\section{実機実験の段階}
+実機実験は，段階的に行う必要がある．まず，外乱なしで直進歩行を確認する．次に，人が押さない微小外乱を与え，ログ記録と安全停止を確認する．その後，小さな横方向インパルスから開始し，位相，外乱方向，外乱強度を段階的に増やす．最終段階で，対称トロット，常時非対称制御，条件付き側性化制御を同一条件で比較する．
+
+\chapter{結論}
+本研究では，Unitree A1の対称トロット中に横方向外乱を受ける問題に対して，位相・ロール認識型境界条件付き側性化制御を提案した．提案法は，歩容位相，横速度，ロール角，ロール角速度からなる射影状態上で回復境界を見積もり，ロバスト余裕が小さい場合に限って足先横オフセット，接地時刻調整，左右荷重配分，横力補償を有効化する制御である．
+
+距離資格付きlong-horizon simulationでは，無外乱1 km基礎歩行270試行すべてが距離ゲートと安定歩容ゲートに合格した．そのうえで，136,080外乱試行を，外乱前5 m，外乱後15 m，合計20 m以上の歩行条件で実施した．対称トロットの回復率0.523に対し，条件付き側性化制御は0.641を示し，回復率を0.118向上させた．常時非対称制御は0.662と最も高い回復率を示したが，ヨー偏差とエネルギ指標が大きかった．提案法は，回復率，ヨー偏差，エネルギ指標のバランスを取る制御として有効である．
+
+一方，本稿は実機実験前評価版である．したがって，最終的な結論は「シミュレーション上で提案制御の有効性と限界を確認し，実機実験へ進むための再現可能な実験環境と証拠群を整備した」とする．実機Unitree A1上で同じ効果が得られるかは，今後の外乱校正，安全確認，実床摩擦，通信遅延，アクチュエータ制限を含む実機実験によって検証する必要がある．
+
+\chapter*{謝辞}
+\addcontentsline{toc}{chapter}{謝辞}
+本研究を進めるにあたり，指導教員および研究室の皆様から多くの助言をいただいた．また，卒業論文の構成，図表の置き方，実験条件の記述，結論の書き方について，先輩方の卒業論文を参考にした．ここに感謝の意を表する．
+
+\begin{thebibliography}{99}
+\bibitem{pratt2006capture}
+J. Pratt, J. Carff, S. Drakunov, and A. Goswami, ``Capture Point: A Step toward Humanoid Push Recovery,'' \textit{Proc. IEEE-RAS International Conference on Humanoid Robots}, pp. 200--207, 2006.
+\bibitem{koolen2012capturability}
+T. Koolen, T. de Boer, J. Rebula, A. Goswami, and J. Pratt, ``Capturability-Based Analysis and Control of Legged Locomotion, Part 1: Theory and Application to Three Simple Gait Models,'' \textit{The International Journal of Robotics Research}, vol. 31, no. 9, pp. 1094--1113, 2012.
+\bibitem{chen2023quadruped}
+H. Chen, Z. Hong, S. Yang, P. M. Wensing, and W. Zhang, ``Quadruped Capturability and Push Recovery via a Switched-Systems Characterization of Dynamic Balance,'' \textit{IEEE Transactions on Robotics}, 2023.
+\bibitem{barasuol2013reactive}
+V. Barasuol, J. Buchli, C. Semini, M. Frigerio, E. De Pieri, and D. G. Caldwell, ``A Reactive Controller Framework for Quadrupedal Locomotion on Challenging Terrain,'' \textit{Proc. IEEE International Conference on Robotics and Automation}, 2013.
+\bibitem{sun2021step}
+H. Sun, J. Yang, H. An, and C. Wang, ``Improved Online Adjustment of Step Timing and Location for Legged Locomotion,'' 2021.
+\bibitem{boussema2019fis}
+C. Boussema, M. J. Powell, G. Bledt, A. J. Ijspeert, P. M. Wensing, and S. Kim, ``Online Gait Transitions and Disturbance Recovery for Legged Robots via the Feasible Impulse Set,'' \textit{IEEE Robotics and Automation Letters}, vol. 4, no. 2, pp. 1611--1618, 2019.
+\bibitem{bledt2019rpc}
+G. Bledt and S. Kim, ``Implementing Regularized Predictive Control for Simultaneous Real-Time Footstep and Ground Reaction Force Optimization,'' \textit{Proc. IEEE/RSJ International Conference on Intelligent Robots and Systems}, 2019.
+\bibitem{kitani2019roll}
+M. Kitani, R. Asami, N. Sato, Y. Morita, T. Fujiwara, T. Endo, and F. Matsuno, ``Suppression of Roll Oscillation in Turning of Quadruped Robot by Asymmetric Amplification of Central Pattern Generator Output Waveform,'' \textit{Proc. International Conference on Artificial Life and Robotics}, pp. 679--682, 2019.
+\bibitem{pybullet}
+E. Coumans and Y. Bai, ``PyBullet, a Python Module for Physics Simulation for Games, Robotics and Machine Learning,'' 2016--2021.
+\bibitem{gazebo}
+N. Koenig and A. Howard, ``Design and Use Paradigms for Gazebo, an Open-Source Multi-Robot Simulator,'' \textit{Proc. IEEE/RSJ International Conference on Intelligent Robots and Systems}, 2004.
+\bibitem{ros}
+M. Quigley et al., ``ROS: an Open-Source Robot Operating System,'' \textit{ICRA Workshop on Open Source Software}, 2009.
+\bibitem{unitree}
+Unitree Robotics, ``Unitree A1 robot and open-source software resources,'' accessed 2026.
+\end{thebibliography}
+
+\appendix
+\chapter{再現手順}
+\section{リポジトリ}
+本研究の再現は，リポジトリルートで行う．本環境でのパスは次である．
+\begin{quote}
+\small
+\code{/home/hiroya0928/unitree\_a1\_lab/conditional\_lateralization\_a1}
+\end{quote}
+外部環境で再現する場合は，このディレクトリを任意の作業ディレクトリへ置き換えればよい．
+
+\section{主要コマンド}
+\begin{verbatim}
+cd /home/hiroya0928/unitree_a1_lab/conditional_lateralization_a1
+
+# Python依存関係とテスト
+bash scripts/setup_local_venv.sh
+bash scripts/run_tests.sh
+
+# 距離資格付き主実験
+bash scripts/run_qualified_long_horizon_all.sh
+
+# 結果解析
+bash scripts/analyze_qualified_long_horizon.sh
+
+# Full-order channel smoke
+bash scripts/run_stage_a_full_order_validation.sh
+bash scripts/analyze_full_order_validation.sh
+
+# ROS/Gazebo dry-run
+bash scripts/run_stage_b_a1_gazebo_quick.sh
+bash scripts/run_stage_b_gazebo_full.sh
+
+# Gazebo GUI 90秒可視化
+A1_GAZEBO_TIMEOUT=180 bash scripts/run_gazebo_visual_scene_all.sh 90
+\end{verbatim}
+
+\section{出力ファイル}
+主な出力は次に保存される．
+\begin{itemize}
+  \item \code{results/qualified\_baseline\_1km/trials.csv}
+  \item \code{results/qualified\_disturbance\_full/trials.csv}
+  \item \code{reports/qualified\_long\_horizon/qualified\_long\_horizon\_report.md}
+  \item \code{reports/full\_report/figures/}
+  \item \code{reports/videos/}
+  \item \code{results/gazebo\_visual\_scene/}
+\end{itemize}
+
+\chapter{実機実験チェックリスト}
+\begin{enumerate}
+  \item 実機通信が意図せず有効になっていないことを確認する．
+  \item 停止スイッチ，電源遮断，安全索，転倒保護材を準備する．
+  \item 外乱印加装置の力，時間，作用点高さを校正する．
+  \item 無外乱低速歩行でログ記録と安全停止を確認する．
+  \item 小外乱から開始し，位相と外乱強度を段階的に増やす．
+  \item シミュレーションの係数をそのまま実機へ流用せず，実機制御層で再調整する．
+\end{enumerate}
+
+\end{document}

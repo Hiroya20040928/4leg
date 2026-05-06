@@ -1,0 +1,10 @@
+status_label: full
+simulator: gazebo
+speed: [0.8, 1.2]
+frictions: [0.6, 0.8]
+phase_bins: 8
+noise_levels: ["nominal", "high"]
+repeats: 10
+impulse_levels: "9 levels around Stage A J50"
+dry_run: true
+

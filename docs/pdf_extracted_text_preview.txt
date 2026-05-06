@@ -1,0 +1,1078 @@
+対称トロットの横方向外乱回復に向けた条件付き側性
+化制御の新規性評価と実験計画
+エグゼクティブサマリ
+本提案の核は、横方向インパルスを受けた対称トロット中の四脚ロボットについて、外乱インパルス大き
+さ、トロット位相、CoM横速度、ロール角・ロール角速度に基づく位相依存の可捕獲性境界をまず同定し、
+その境界近傍でのみ左右脚群の足位置、接地時間、地面反力配分を非対称化する点にあります。先行研究を
+通覧すると、可捕獲性そのもの、横方向外乱回復、足位置・接地タイミング最適化、GRF最適化、左右非対
+称化、実機検証は個別には既に存在します。しかし、それらを対称トロットに限定し、位相依存境界でゲー
+トし、ロール状態まで含め、かつ三つの介入チャネルを同時に左右非対称化する形で統合した研究は、確認
+できた範囲では見当たりません。最も近いのは、四脚可捕獲性と位相依存 push recovery を扱う Chen らの
+研究、横方向 push に対する capture-point 系足位置補償を扱う Barasuol ら、step timing と step location
+を同時最適化する Sun ら、そして roll 非対称化を扱う Kitani らです。したがって新規性は「高い」と評価で
+きますが、主張は「四脚可捕獲性一般の初出」ではなく、「位相依存 capture boundary によって条件付き
+に起動される roll-aware lateralization」に絞るべきです。
+この主題で学術的に最も強い論文主張は、次のように組み立てるのが安全です。「対称トロットの横方向外
+乱回復に対して、phase-aware な projected captureability boundary を同定し、その margin が小さい
+場合に限り、左右脚群の足位置・接地時間・GRF 分配を非対称化する sparse control を提案し、常時非対称
+制御よりエネルギー・軌道偏差を抑えながら可回復外乱範囲を拡大する」という主張です。これなら、既存
+の quadruped capturability、capture-point foothold correction、continuous MPC/RPC、learning-based
+robustness と正面衝突せず、差分が明確になります。
+実験計画としては、PyBullet で大規模 boundary 同定、Gazebo と公式 A1 ROS/SDK 系で controller-in-
+the-loop 検証、その後 A1 実機では代表位相点に絞った境界近傍試験を行う三段階構成が最も合理的です。
+特に実機は、四脚外乱試験が部材破損を招きうることが先行実験でも報告されているため、完全全因子では
+なく simulation で抽出した代表点に対する adaptive staircase 試験へ落とし込むのが妥当です。
+判定項目 評価
+総合新規性 高い。ただし「可捕獲性」「push recovery」自体は既存で、条件付き側性化としての主
+張が中核。 
+最も近い先
+行研究 Chen 2023、Barasuol 2013、Sun 2021、Boussema 2019、Kitani 2019。 
+避けるべき
+主張
+「四脚の captureability に基づく push recovery の初提案」「footstep と GRF を同時最
+適化する初研究」。いずれも先行あり。 
+強い主張 「phase- and roll-aware boundary-conditioned lateralization in symmetric
+trot」。 
+1
+2
+3
+4
+5
+6
+7
+1
+
+先行研究と新規性評価
+可捕獲性研究は、まず二足系の capture point と N-step capturability から始まり、その後、四脚では
+foothold correction、feasible impulse set、whole-body force optimization、そして学習ベースの擾乱適応
+へ広がってきました。重要なのは、既存研究が何を“常時”やっているかと、本提案が何を“境界近傍での
+み”やるかを切り分けることです。可捕獲性そのものは古典的ですが、Chen らは四脚の switched-system と
+位相依存性まで踏み込み、Barasuol らは lateral push と roll を伴う foothold reaction を示し、Sun らは
+step timing と step location を一体化し、Bledt らは footstep と GRF の同時最適化を real-time で実装しま
+した。一方、Kitani らは roll 抑制のために左右非対称波形そのものを導入しています。つまり、本提案の差分
+は「どの入力を使うか」よりも、どの状態で、どれだけ、いつ非対称化するかを capture-boundary
+margin でスパースに決める点にあります。
+既存手法との比較表
+研究 目的 手法 外乱種類 主評価指標 ロボット
+種 主要結果 本提案との差
+分
+Capture Point: A Step
+toward Humanoid Push
+Recovery（2006） 
+大きな push
+に対する
+stepping
+recovery の
+理論化
+LIPM に基づく
+capture point
+主に push を
+想定した理論
+capture point、
+step placement
+二足・理
+論
+stepping による
+回復条件を簡潔化
+二足系であ
+り、四脚の位
+相依存・左右
+脚群非対称・
+roll-aware 条
+件付き制御で
+はない
+Capturability-Based
+Analysis and Control of
+Legged Locomotion
+（2012） 
+N-step
+capturability
+の理論構築
+capturable
+states /
+regions の解析
+一般的外乱を
+理論枠組みで
+扱う
+capture
+region、N-step
+recoverability
+単純脚モ
+デル・二
+足中心
+capturability を
+stability criterion
+として定式化
+四脚トロット
+の switched 依
+存性や roll 状
+態、左右非対
+称アクション
+の条件付き起
+動は扱わない
+A Reactive Controller
+Framework for
+Quadrupedal
+Locomotion on
+Challenging Terrain
+（2013） 
+四脚の不整
+地・外力に
+対する
+reactive
+recovery
+trunk attitude
+control +
+capture-point
+based
+foothold
+correction +
+horizontal-
+frame
+adjustment
+lateral push、
+yaw torque
+lateral
+displacement、
+roll angle、
+robot height、
+yaw
+displacement
+HyQ、シ
+ミュレー
+ション＋
+実機
+lateral push では
+PR 無しで約 120
+N まで、PR 有り
+で 400–600 N 級
+の試験に対処。
+yaw 変位を最大
+29% 低減
+近い先行。だ
+が明示的
+boundary 同
+定がない、条
+件付き起動で
+ない、接地時
+間・GRF 分配
+の左右群非対
+称制御まで統
+合していない
+8
+9
+10
+11
+2
+
+研究 目的 手法 外乱種類 主評価指標 ロボット
+種 主要結果 本提案との差
+分
+CPG-Based Control
+Scheme for Quadruped
+Robot to Withstand the
+Lateral Impact
+（2015/2017） 
+lateral
+impact に対
+する lateral
+trot reflex
+four-triggered
+Hopf
+oscillator、
+ZMP・倒立振
+子に基づく
+lateral step
+size / timing
+lateral impact
+lateral
+acceleration、
+最大耐外乱
+シミュ
+レーショ
+ン
+最大 lateral
+impact が約
+125% 改善
+（0.72g→1.55g）
+CPG/reflex 系
+であり、
+capture
+boundary を
+同定しない。
+GRF 分配や
+sparse
+activation も
+ない
+Push Recovery Control
+of Quadruped Robot
+Using … H2/H∞
+Control（2020） 
+side impact
+での転倒回
+避と robust
+control
+foothold
+recovery
+point と低次
+robust
+controller
+side impact
+disturbance
+trunk roll
+angle、
+foothold
+recovery point
+到達
+四脚実機
+＋制御実
+装
+横外乱後も
+trotting 継続、
+roll は recovery
+中に約 15–17°
+外乱後の
+recovery
+point と
+robust joint
+control が中
+心。位相依存
+capture
+boundaryや
+左右脚群三
+チャネル非対
+称化はない
+A Lateral Impact
+Recovery Method for
+Quadruped Robot with
+Step Height
+Compensation（2020）
+lateral
+impact で最
+小歩数・姿
+勢安定性を
+両立
+landing point
+planning +
+vertical height
+compensation
+lateral impact姿勢安定性、最
+小歩数
+四脚ロ
+ボット
+lateral impact
+recovery を step
+height 補償込み
+で設計
+impact
+recovery 特化
+で、boundary
+を明示しな
+い。接地時
+間・GRF 分配
+の条件付き側
+性化へは未拡
+張
+Online Gait Transitions
+and Disturbance
+Recovery via the
+Feasible Impulse Set
+（2019） 
+gait
+transition と
+disturbance
+recovery の
+両立
+feasible
+impulse set に
+基づく
+contact
+timing/
+location 最適
+化
+disturbance /
+push
+recovery
+feasible
+impulse
+capacity、gait
+transition
+MIT
+Cheetah
+3、実機
+feasible impulse
+の将来予見で gait
+transition と
+recovery を両立
+impulse
+feasibility は
+近いが、左右
+脚群の
+asymmetry
+を boundary
+strip でのみ起
+動する設計で
+はない
+12
+13
+14
+15
+3
+
+研究 目的 手法 外乱種類 主評価指標 ロボット
+種 主要結果 本提案との差
+分
+Implementing
+Regularized Predictive
+Control for
+Simultaneous Real-
+Time Footstep and
+Ground Reaction Force
+Optimization（2019） 
+footstep と
+GRF の同時
+real-time 最
+適化
+nonlinear RPC
+一般
+locomotion
+robustness
+online
+footstep/GRF
+optimization
+MIT
+Cheetah
+3、実機
+footstep と GRF
+の同時最適化を実
+時間で実装
+continuous
+optimization
+系であり、外
+乱境界近傍で
+だけ
+asymmetry を
+許可する
+sparse control
+ではない
+Highly Dynamic
+Quadruped
+Locomotion via Whole-
+Body Impulse Control
+and MPC（2019） 
+aerial phase
+を含む高動
+的歩容制御
+MPC + WBC/
+WBIC
+不整地・高速
+歩容・回復
+speed、
+robustness、
+reaction force
+tracking
+Mini
+Cheetah、
+実機
+6種 gait、最高
+3.7 m/s、high-
+speed dynamic
+locomotion
+強力な
+baseline 候補
+だが、capture
+boundary 同
+定も条件付き
+asymmetric
+action もない
+Improved Online
+Adjustment of Step
+Timing and Location
+for Legged Locomotion
+（2021） 
+disturbance
+rejection の
+ための
+timing +
+location 同
+時調整
+centroidal
+MPC、
+capturability /
+feasibility /
+reachability
+を考慮した最
+適化
+push
+recovery、
+trotting
+disturbance
+step timing、
+step location、
+recovery
+18-DOF 脚
+ロボッ
+ト、シ
+ミュレー
+ション＋
+実験
+quadruped
+trotting に
+heuristic
+compensation を
+加え、anti-
+disturbance
+ability を向上
+非常に近い
+が、
+boundary を
+同定して近傍
+でだけ起動す
+るという
+sparse logic
+がない。roll-
+based gating
+も主眼でない
+Whole-body Control
+with Disturbance
+Rejection through a
+Momentum-based
+Observer for
+Quadruped Robots
+（2021） 
+stance/
+swing 双方
+への外乱推
+定と
+rejection
+momentum-
+based
+observer + QP
+whole-body
+control
+stance leg /
+swing leg
+disturbance、
+collision
+CoM/foot
+tracking、
+estimated
+wrench、GRF
+modulation
+四脚シ
+ミュレー
+ション
+swing-leg
+disturbance も推
+定し、WBC に統
+合
+observer-
+based force
+rejection であ
+り、capture
+boundary や
+左右条件付き
+lateralization
+ではない
+Quadruped
+Capturability and Push
+Recovery via a
+Switched-Systems
+Characterization of
+Dynamic Balance
+（2023） 
+四脚
+locomotion
+の
+capturability
+と push
+recovery の
+体系化
+switched
+LIP、
+reachability、
+offline
+capturable
+sets、online
+QP footstep/
+CoM planning
+longitudinal /
+lateral CoM
+velocity
+impulses、
+timing 依存外
+乱
+capturable
+set、timing
+effect、最大回
+復外乱
+Mini
+Cheetah
+系、シ
+ミュレー
+ション＋
+実機
+gait と
+disturbance
+timing が回復性
+能に影響し、
+hardware で
+baseline
+MPC+WBIC 比 最
+大 200% の改善
+を報告
+最重要の近接
+先行。ただし
+本提案はここ
+からさらに、
+roll 状態を明
+示入力に入
+れ、境界近傍
+だけ左右脚群
+を side-
+lateralize す
+る点が差分
+16
+17
+18
+19
+20
+4
+
+研究 目的 手法 外乱種類 主評価指標 ロボット
+種 主要結果 本提案との差
+分
+PA-LOCO: Learning
+Perturbation-Adaptive
+Locomotion for
+Quadruped Robots
+（2024） 
+多様外乱下
+での RL によ
+る適応
+locomotion
+privileged
+learning +
+multi-encoder
++ residual
+policy
+external
+perturbations
+一般
+robustness、
+stability、
+reliability
+GO1 実機
+state-of-the-art
+privileged
+learning を上回
+る robustness を
+示す
+学習ベースで
+強力だが、可
+捕獲性境界の
+解釈可能性
+も、境界近傍
+でのみ非対称
+化する sparse
+mechanismも
+持たない
+Suppression of Roll
+Oscillation in Turning
+of Quadruped Robot by
+Asymmetric
+Amplification of CPG
+Output Waveform
+（2019） 
+turn 中の
+roll 振動抑制
+CPG 出力波形
+の左右非対称
+増幅
+turning-
+induced roll
+oscillation
+roll/pitch
+vibration
+シミュ
+レーショ
+ン
+roll 振動を 43.7%
+抑制
+左右非対称化
+という着眼点
+の直接先行。
+ただし turning
+問題であり、
+外乱回復でも
+capture
+boundary
+conditioned
+control でもな
+い
+上の表から分かる通り、本提案の novelty は「要素技術の個別新規性」ではなく、「結合のしかた」にあり
+ます。先行研究は、可捕獲性なら可捕獲性、foot placement なら foot placement、roll 抑制なら roll 抑制
+を、それぞれ別の目的で扱っています。これに対して本提案は、横方向インパルス回復という狭く明確なタ
+スクに対し、phase-dependent boundary → risk margin → conditional asymmetryという一本のパイプ
+ラインを組む点で新しいのです。
+新規性の最終判定
+結論を端的に言えば、論文として通りやすい新規性主張は十分にある一方で、主張範囲を誤ると先行と衝突
+する、という評価です。最も正確な表現は、
+「quadruped capturability を roll-aware に投影した位相依存境界を用い、対称トロット中の横方向外乱に
+対して、境界近傍でのみ左右脚群の足位置・接地時間・GRF 配分を非対称化する条件付き側性化制御」で
+す。
+これなら、Chen 2023 の capturability、Barasuol 2013 の foothold reaction、Sun 2021 の timing/location
+adaptation、Kitani 2019 の asymmetry-based roll reduction を包含しつつも重複しない主張になります。
+可捕獲性境界の理論と数値同定
+以下では、ユーザーのいう「対称トロット」を、名目 contact sequence と nominal foot placement が左
+右対称な trotとして扱います。ただし、可捕獲性は厳密には full state に依存するので、ユーザーが指定した
+変数だけで境界を作る場合は、full-state boundary をその変数空間へ射影した projected captureability
+boundaryとして扱うのが厳密です。これは二足の capture point / capturability の系譜と、四脚の
+switched-system capturability の両方から自然に導かれます。
+まず reduced-order state を
+21
+22
+23
+4
+24
+5
+
+と置きます。ここで  は CoM 横位置、 は CoM 横速度、 は roll 角、 は roll 角速度、 は trot phase で
+す。ユーザー指定の評価変数に忠実にするならオンライン制御は  を主入力とし、 は内部状
+態として保持しつつ最終 boundary はその近傍バンド  に射影して報告するのがよいで
+す。外乱インパルス  を trunk 側方に加えると、衝撃直後の速度ジャンプは
+で近似できます。ここで  は impulse の作用線と roll 軸のモーメントアーム、 は roll 慣性です。位相ご
+との連続時間ダイナミクスは support pair に依存する switched linearized model として
+と置き、  は diagonal support のモードを表します。この構造は、四脚 capturability が歩容と外乱タイ
+ミングに依存することを強調した Chen らの枠組みに整合します。
+理論同定は、解析近似 → 数値最適化 → モンテカルロ射影の三段階で進めるのが堅実です。解析近似では、二
+足の capture point を lateral LIP + flywheel 的に拡張し、
+というroll-aware capture proxyを初期近似に使います。これは厳密解ではありませんが、境界探索の初期
+guess には十分役立ちます。そこから reduced model に対して、
+subject to
+という有限 horizon 最適化を、位相  ごと、状態  ごとに解き、最大 recoverable impulse
+の表  を作ります。四脚では timing が効くので、この表は単一値ではなく位相周期関数になります。
+数値最適化だけでは full-order mismatch を吸収しきれないため、次に full A1 simulation 上でbinary Monte
+Carlo labelingを行い、各 trial を recover / fail でラベルします。これに対して
+のような周期基底付き logistic model、あるいは monotonic spline / Gaussian process surrogate を当てれ
+ば、確率的 capture boundary を  または  の等高線として求められます。実験論文では、
+reduced-model の deterministic boundary と、この empirical probabilistic boundary を明示的に分けて報
+告するのが有効です。
+パラメータ感度解析は、少なくとも 摩擦係数 、前進速度 、横方向可達域 、接地時間変更可能量 
+、最大関節トルク 、state estimation delay 、roll 慣性  を入れるべきです。local
+sensitivity は
+x= [y y˙ ϕ ϕ˙ σ]⊤
+y y˙ ϕ ϕ˙ σ
+( ,σ, ,ϕ, )J^y y˙ ϕ˙ y
+∣y−y (σ)∣ ≤nom ε 
+y
+J 
+y
+ =y˙+ +y˙− , =m
+J 
+y ϕ˙+ +ϕ˙− 
+I 
+x
+h J 
+imp y
+h 
+imp I 
+x
+=x˙ A x+γ(σ) B uγ(σ)
+γ(σ)
+25
+ξ =yroll y+ +ω 
+0
+y˙ k ϕ+ϕ k , ω =ϕ˙ϕ˙ 0 
+z 
+0
+g
+J (z) =ymax J 
+J , u 
+y 0:N−1
+max y
+x =0+ x +0 B J , x =J y k+1 f (x ,u ), u ∈σ 
+k k k k U, x ∈k X , x ∈safe N X 
+bal
+σ z =(σ, ,ϕ, )y˙ ϕ˙
+J (z)ymax
+26
+logitP =rec β +0 β J +1 y β +2y˙ β ϕ+3 β +4ϕ˙ β sinσ+5 β cosσ+6 β J sinσ+7 y β J cosσ8 y
+P =rec 0.5 0.95
+27
+μ v 
+x y 
+max
+ΔT 
+max τ 
+max τ 
+d I 
+x
+6
+
+で、global sensitivity は Sobol total index か、少なくとも Latin hypercube + rank correlation で評価できま
+す。経験的には、HyQ 系 push recovery と quadruped capturability 研究の双方から、、timing/phase、
+state estimation、footstep feasibility が load-bearing になります。A1 ではこれにhip ab/ad 速度・可達
+域、通信遅延、温度/飽和による実効 torque 低下が重なります。
+この boundary 同定パイプラインは、次のように整理できます。四脚 capturability と timing effect を軸にし
+た Chen らの研究、timing/location adaptation を行う Sun らの研究、そして A1 の official URDF / real-time
+通信制約を結びつける構成です。
+flowchart LR
+A[URDFと公式制約] --> B[位相依存 reduced model]
+B --> C[解析近似で初期境界]
+C --> D[数値最適化で Jmax テーブル生成]
+D --> E[full-order Monte Carloで recover/fail ラベル]
+E --> F[確率境界の surrogate 化]
+F --> G[オンライン margin 計算]
+G --> H[条件付き側性化制御]
+条件付き側性化制御の設計
+制御の中心量は、capture margin です。オンラインでは、推定された外乱インパルス  と現在状態 
+ に対して
+を計算し、これが小さいときだけ非対称制御を起動します。さらに model mismatch を見込んで tightened
+margin
+を使い、ヒステリシス付き二閾値で判定します。すなわち、
+ なら完全対称、
+ なら滑らかな遷移、
+ なら最大側性化、
+という構成です。これにより chatter を抑えつつ、必要時だけ intervention できます。四脚 external push で
+は timing が大きく効くため、phase-aware gate は必須です。
+制御入力は nominal symmetric controller  に対して、
+と置きます。ここで  は margin に応じて増えるスカラーです。重要なのは  を三チャネルに
+分けることです。
+S =ilocal 
+J 
+95
+θ 
+i
+∂θ 
+i
+∂J 
+95
+μ
+28
+29
+J^y z =
+(σ, ,ϕ, )y˙ ϕ˙
+m (z) =cap J (z)−ymax J^y
+m =rob m −cap ε (σ)model
+m ≥rob δ 
+off
+δ <on m <rob δ 
+off
+m ≤rob δ 
+on
+30
+u 
+sym
+u=u +sym α(m )Δu 
+rob lat
+α∈[0,1] Δu 
+lat
+Δu =lat [Δp 
+y,L Δp 
+y,R Δt 
+td,L Δt 
+td,R Δλ 
+z,L Δλ 
+z,R Δf 
+y,L Δf 
+y,R]⊤
+7
+
+ここで  は左脚群・右脚群です。符号 、群符号  を用いると、実装し
+やすい設計は
+とするものです。意味としては、外乱方向側の脚群をより外側へ着地させ、より早く接地させ、より大きな
+stabilizing load を割り当てる、ということです。Barasuol らの横方向 push recovery が foot placement と
+roll の結びつきを明確に示しており、Kitani らは左右非対称波形が roll 抑制に効くことを示しています。本提
+案はその二つを、boundary margin で条件付きに接続したものです。
+ただし四脚 trot では接触が diagonal pair で変わるため、左右脚群の制御は「現在の stance pair への GRF
+bias」と「次に着地する ipsilateral swing leg の touchdown advance / foothold offset」の組み合わせと
+して実装する必要があります。ここを曖昧にすると、左右群制御が実際には diagonal pair制御へ潰れてしま
+います。実装上は、
+現在モードでは  の分配を stance feet に対して変更し、
+次モードでは該当側 swing foot の touchdown 時刻と lateral foothold を変更する、
+というハイブリッドな分割がよいです。
+閾値設計は、simulation-only の tuning にしない方がよいです。推奨は、まず reduced/full-order の
+boundary ずれから  を phase ごとに推定し、その 95 パーセンタイルを uncertainty buffer とします。
+その上で、 はさらに sensor delay・noise 分を見込んで設定し、 はそれより 20–40% 大きく取って
+hysteresis を作ります。実機では、A1 の official docs が real-time communication bandwidth を 1000 Hz、
+command loss 30 ms で disconnection protection に入ること、ROS 1 pub/sub は real-time が保証されず
+LCM bridge を使うことを明示しているため、margin 計算を含む high-level loop の jitter 管理が特に重要で
+す。
+安定性については、full-order 非線形四脚に一般 Lyapunov 証明を与えるより、tightened capturable set 内
+での recursive feasibilityを主張する方が現実的です。すなわち、nominal symmetric controller が set
+interior を安定化し、conditional lateralization が admissible set  内の bounded intervention として働く
+限り、tightened capturable region  の内部では recovery feasibility が維持される、という主張です。こ
+れに対して、摩擦円錐違反、self-collision、joint saturation、touchdown 時刻の前倒し過多は feasibility を
+壊すので、支配的な安全制約は friction cone、joint limit、swing clearance、cross-leg collision、roll
+angle envelopeになります。Bledt 系の footstep+GRF 最適化、Morlando らの WBC-QP、Barasuol らの
+horizontal-frame design は、いずれもこの実装論点を裏付けます。
+実験計画
+実験は、境界同定と制御比較を分けて考える必要があります。境界同定では、とにかく十分な trial 数が必要
+です。一方、実機比較では、trial 数より境界近傍に絞った識別力が重要です。したがって、最も効率のよい設
+計は、
+Stage A: 大規模 batch sim で境界地図を作る
+Stage B: official A1 Gazebo/ROS 系で controller-in-the-loop 検証を行う
+Stage C: 実機では representative phase / floor / speed のみを adaptive staircase で打つ
+という三段階です。A1 公式ソフトウェアガイドは Gazebo と external force ノードを用意しており、これは
+Stage B に極めて適しています。
+L/R s=sign( )J^y s =L +1, s =R −1
+Δp =y,i ss sat k ∣ ∣+k ∣ ∣+k ∣ϕ∣+k ∣ ∣i ( J J^y v y˙ ϕ ω ϕ˙ )
+Δt =td,i −ss sat c ∣ ∣+c ∣ ∣i ( v y˙ ω ϕ˙ )
+Δλ =z,i ss sat ℓ ∣ϕ∣+ℓ ∣ ∣ , Δλ +i ( ϕ ω ϕ˙ ) z,L Δλ =z,R 0
+31
+f ,f 
+z y
+32
+ε 
+model
+δ 
+on δ 
+off
+33
+U
+S 
+capε
+34
+35
+8
+
+比較対象はユーザー指定どおり、対称トロット、常時非対称制御、条件付き側性化制御の三者です。常時非
+対称制御は、本提案の  をそのまま使いながら  とするか、あるいは nominal external-
+disturbance policy を常時注入する設計にし、非対称化そのものの効果と条件付き起動の効果を分離して比較
+します。
+評価指標は、ユーザーが指定したものに加えて、threshold 推定のための recovery probability curve を必
+ず含めるべきです。主指標は
+最大 recoverable impulse 、
+recover probability 、
+軌道偏差、
+エネルギー消費、
+接地力プロファイル、
+最大 roll angle、
+に加え、roll settling time、steps-to-recovery、yaw drift を補助指標に入れると、常時非対称制御との違
+いが明瞭になります。Chen らは timing 依存性と recover/fail 境界の重要性を、Barasuol らは roll angle と
+lateral displacement を、Morlando らは CoM / foot tracking と disturbance estimation を、それぞれ重視
+しています。
+実験マトリクス
+段階 プラット
+フォーム 目的
+コン
+ト
+ロー
+ラ
+変動因子 外乱仕様 試行設計
+Stage
+A PyBullet
+projected
+boundary の粗
+探索と感度解
+析
+3種
+すべ
+て
+速度 
+m/s、摩擦 
+、
+位相 8 bins、セ
+ンサノイズ {無し,
+nominal, high}
+20 ms lateral
+pulse、
+ から 10 N·s
+を 0.5 N·s 刻み
+各セル 10
+seeds、境界
+近傍のみ追加
+6 trials の
+bisection。総
+数は概ね 
+ 規
+模
+Stage
+B
+Gazebo
++ 公式
+A1 ROS/
+SDK 系
+controller-in-
+the-loop 検証
+3種
+すべ
+て
+速度 
+m/s、摩擦 
+、位相
+8 bins、ノイズ
+{nominal, high}
+Stage A で得た 
+ 周辺を 9
+levels
+各セル 10
+repeats。合
+計は約 1.7 万
+trial
+Stage
+C
+A1 実機
++ belay/
+gantry
+representative
+points での閾
+値検証
+3種
+すべ
+て
+Stage A/B から抽
+出した最良位相 1
+点、最悪位相 1
+点 × 速度 2 水準
+× 床 2 水準
+instrumented
+pendulum も
+しくは linear
+pusher による
+lateral
+impulse
+adaptive
+staircase /
+Bayesian
+logistic
+design。代表
+条件あたり
+controller ご
+とに平均 15
+push を目
+安、総数は約
+360 push
+Δu 
+lat α≡1
+36
+J 
+max
+P (J,σ)rec
+37
+v =x
+{0.6,1.0,1.4}
+μ=
+{0.4,0.6,0.8} J =y
+0
+1.3×105
+{0.8,1.2}
+{0.6,0.8} J 
+50
+9
+
+上の matrix を採る理由は明確です。四脚 capturability は phase dependence が強く、simulation では full
+factorial を回す価値がありますが、実機では部材破損・温度・バッテリ・安全の制約が支配的です。Chen ら
+の実験でも recovery 試験は高コストで、部材破損が発生しています。したがって、実機で必要なのは「全空
+間探索」ではなく、simulation が示した worst/best representative phases に対して、三つの controller
+の recovery curve をしっかり切ることです。
+外乱タイミングは、対称トロットの 1 周期を 8 分割した位相  を基本にし、hardware ではそのうち代表 2
+位相に絞るのが妥当です。特に、touchdown 直前とmid-stanceは回復余裕が大きく変わりやすく、既存研
+究でも impact timing の違いが性能差を生むことが示されています。実機では gait scheduler の位相と foot
+contact event を突き合わせて、push trigger 誤差を周期の ±2% 以内に収めることを目標にします。
+統計解析は、二値結果と連続結果を分けるべきです。recovery 成否は
+という混合効果ロジスティック回帰が第一選択です。ここから controller ごとの  と  を逆算し、
+parametric bootstrap で 95% CI を出します。連続指標には線形混合モデルを使い、非正規なら rank-based
+ANOVA か permutation test に切り替えます。多重比較は Holm 補正、効果量は recovery には odds ratio、
+軌道偏差や roll には standardized mean difference を出せば十分です。これは本テーマに固有の既存標準が
+あるというより、recover/fail boundary を扱う実験設計として自然なやり方です。
+上の段階設計は、次の workflow にまとめられます。A1 では official Gazebo support と external-force node
+が使えるので、simulation と real control stack の断絶を小さくできます。
+flowchart TD
+A[Stage A: PyBulletで境界同定] --> B[境界 surrogate と閾値設計]
+B --> C[Stage B: Gazeboで controller-in-the-loop]
+C --> D[代表位相と代表床条件を抽出]
+D --> E[Stage C: 実機 adaptive staircase]
+E --> F[混合効果モデルで J50/J95 を推定]
+F --> G[対称 vs 常時非対称 vs 条件付き側性化を比較]
+シミュレーションと実機実装
+主対象機として A1 は実装しやすい選択です。四脚系では、Boston Dynamics の大型実用系、MIT の
+Mini Cheetah 系、ETH Zurich 起源の ANYmal 系が動的 locomotion と外乱回復の主要系譜を作ってきま
+した。A1 はそれらより廉価で、しかも official docs、URDF、Gazebo/ROS、SDK が比較的アクセスしやす
+く、boundary 同定から controller deployment まで一貫して進めやすいという利点があります。
+A1 の公式資料と URDF から拾える実装上重要な定数はかなり多いです。公式ページは 12 DOF、最大関節ト
+ルク 33.5 Nm、最大関節速度 21 rad/s、4 foot-end pressure sensors、最大速度 3.3 m/s を示しており、
+ソフトウェア開発ガイドは onboard RT Linux の最大 real-time communication bandwidth を 1000 Hz、
+30 ms 無通信で disconnection protection、low-level では motor overtemperature 60°C 超で shut
+down を明記しています。さらに official Gazebo URDF では、trunk 質量 6.0 kg、hip 質量 0.696 kg、thigh
+質量 1.013 kg、calf 質量 0.166 kg、hip 前後オフセット 0.1805 m、左右オフセット 0.047 m、thigh/calf の主
+要リンク長 0.2 m、foot collision 半径 0.02 m、Gazebo 標準 IMU 1000 Hz、foot contact sensor 100 Hz が確
+認できます。
+38
+σ
+39
+logitP =rec β +0 β J +1 y β Controller+2 β sinσ+3 β cosσ+4 β v +5 x β μ+6 β Noise+7 interactions+b +day b 
+seed
+J 
+50 J 
+95
+40
+41
+42 43
+44
+45
+46
+10
+
+A1 実装のための主要パラメータ
+項目 値 実装上の意味
+自由度 12 DOF trot の左右群・対角 support を直接モデル化し
+やすい。 
+最大関節トルク 33.5 Nm lateral recovery の GRF / roll moment 余裕を規
+定。 
+最大関節速度 21 rad/s touchdown advance / outward step の実現限界
+を規定。 
+trunk 質量 6.0 kg reduced model の CoM/roll 推定のコア。 
+hip 原点  m、
+ m
+lateral foothold reach と roll lever arm の基準。
+thigh / calf 主長 0.2 m / 0.2 m reachable foothold set の初期設定に使用。 
+foot 半径 0.02 m collision、0.01 m
+visual
+support geometry と contact model に影響。 
+公式 real-time 通信
+帯域 1000 Hz low-level command/state exchange の上限。 
+無通信保護 30 ms watchdog と fail-safe の設定基準。 
+Gazebo IMU /
+contact 1000 Hz / 100 Hz sim logging と estimator/filter 設計の初期値。 
+ソフトウェアとしては、PyBulletを Stage A の高速 batch 用、Gazebo + official Unitree ROS stackを
+Stage B の controller-in-the-loop 用、C++を online controller / estimator / QP 実装用、Pythonを
+experiment orchestration・boundary fitting・統計解析用に分けるのが現実的です。A1 公式ガイドは
+Gazebo dynamic simulation と external-force node を提示し、real-time 制御では ROS pub/sub ではなく 
+LCM bridge を勧めています。したがって、境界評価と gate 判定は C++ 側で走らせ、Python は trial
+manager に徹するのが安全です。SDK と motion program のバージョン整合も official docs が明確に求めて
+いるので、まずそこを固定しないと再現性が崩れます。
+安全対策は、本テーマでは「追加」ではなく「中核」です。A1 user manual は、sport mode で持ち上げな
+いこと、低バッテリで継続運転しないことを強く警告しており、software guide は通信断時の protective
+modeを明記しています。さらに quadruped capturability 実験では部材破損が実際に起きています。よっ
+て、実機試験の最低条件は、overhead belay / gantry、遠隔 E-stop、通信 watchdog、roll envelope 監
+視、slip 検出、温度監視、self-collision 検出、soft-fall postureの多層化です。A1 は joystick と battery 由
+来の basic safety を持ちますが、研究用外乱試験ではそれだけでは足りません。
+参照比較用として、ANYmal の official specification sheet は、50 kg 級、最大歩行速度 1.3 m/s、payload
+10 kg、IP67、robot-side と remote-side の emergency stopを示しています。これは A1 の実験を
+industrial-grade safety とそのまま比較するためではなく、実機外乱試験を論文化する際に、どの程度の
+safety language が field-grade platform で要求されるかの参考になります。A1 論文でも、安全節に
+「industrial envelope との差」を正直に書くと読み手の信頼を得やすいです。
+47
+48
+48
+49
+x=±0.1805 y =
+±0.047 50
+51
+52
+53
+53
+49
+54
+55
+56
+11
+
+期待結果と解釈
+本提案が有効なら、最も重要な結果は  と  の上昇として現れます。しかも、それは全位相で一様では
+なく、symmetric trot が弱い位相で大きく、もともと強い位相では差が小さいという形になるはずです。こ
+れは、四脚 capturability が timing 依存であることと整合します。また、常時非対称制御と比べると、条件付
+き側性化制御はhard push近傍ではほぼ同等の recoveryを示しつつ、平常時または easy push ではyaw
+drift、lateral path deviation、energy consumption、GRF 偏りを小さくできるはずです。これが示せ

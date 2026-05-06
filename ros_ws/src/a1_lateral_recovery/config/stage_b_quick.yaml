@@ -1,0 +1,8 @@
+status_label: quick
+simulator: gazebo
+controllers: ["symmetric", "always_asymmetric", "conditional"]
+phase_bins: 4
+impulses: [0, 2, 4]
+repeats: 1
+dry_run: true
+
